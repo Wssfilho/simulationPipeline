@@ -1,72 +1,84 @@
 # Pipeline com Snakemake
 
-Este pipeline automatiza:
+O arquivo [`Snakefile`](Snakefile) automatiza o fluxo completo de preparação, segmentação, simulação Monte Carlo e cálculo dosimétrico, registrando métricas de tempo e memória (`benchmarks/`) para cada regra.
 
-1. Conversao de arquivos `.npy` para `.nii.gz`
-2. Segmentacao com TotalSegmentator
+## Etapas automatizadas
 
-# caso de erro na instalacao
-
-Traceback (most recent call last):
-
-File "/home/wilson/tcc/venv/bin/snakemake", line 6, in <module>
-
-sys.exit(main())
-
-File "/home/wilson/tcc/venv/lib/python3.10/site-packages/snakemake/**init**.py", line 2736, in main
-
-parser = get_argument_parser()
-
-File "/home/wilson/tcc/venv/lib/python3.10/site-packages/snakemake/**init**.py", line 1607, in get_argument_parser
-
-lp_solvers = pulp.list_solvers(onlyAvailable=True)
-
-AttributeError: module 'pulp' has no attribute 'list_solvers'. Did you mean: 'listSolvers'?
-
-pip install "pulp<2.8.0"
-
-pip install --upgrade snakemake
+1. `convert_npy_to_nii` — converte `<sample>.npy` em `imagens_ct/<sample>.nii.gz` (`npy2nii.py`, com `--lps`).
+2. `convert_npy_to_mhd` — converte `<sample>.npy` em `data/<sample>.mhd` + `.raw` (`npy2mhd.py`).
+3. `segment_with_totalsegmentator` — segmenta `imagens_ct/<sample>.nii.gz` em `resultados/<sample>.nii` (`segmentation.py`).
+4. `simulateGate` — executa a simulação CBCT em OpenGATE (`minDetec_DT.py`) gerando `output/Dose-<sample>.mhd`, `output/Edep-<sample>.mhd` e `output/stat-<sample>.txt`.
+5. `sumResults` — consolida os arquivos de dose e energia depositada em `output/Dose-total.mhd` e `output/Edep-total.mhd` (`sumResults.py`).
+6. `calculateDoses` — calcula estatísticas por órgão, máscaras binárias e curvas de DVH em `resultados_dvh/` (`calculateDoses.py`).
 
 ## Estrutura esperada
 
-- Entradas `.npy`: pasta atual (`segmentation/tomografias_npy/`)
-- Entradas `.nii.gz` ja prontas: `imagens_ct/`
-- Saidas da segmentacao: `resultados/<sample>.nii`
+Execute os comandos a partir de `tomografias_npy/`:
 
-## Arquivos do workflow
+- Entradas `.npy`: `tomografias_npy/<sample>.npy`
+- Entradas `.nii.gz` já prontas: `tomografias_npy/imagens_ct/<sample>.nii.gz`
+- Arquivos de materiais do GATE: `tomografias_npy/data/ICRP_HUmaterials.db` e `tomografias_npy/data/hu2mat.txt`
+- Diretório irmão esperado pela regra `simulateGate`: `../gate-first-simulator`
+- Saídas geradas:
+  - `data/<sample>.mhd` e `.raw`
+  - `resultados/<sample>.nii`
+  - `output/Dose-*.mhd`, `output/Edep-*.mhd`, `output/stat-*.txt`
+  - `resultados_dvh/` (CSVs, gráficos PNG e `mascaras_binarias/`)
+  - `benchmarks/<regra>/*.tsv`
 
-- `Snakefile`
-- `config.yaml`
+## Configuração (`config.yaml`)
 
-## Parametros
-
-Edite o arquivo `config.yaml` para ajustar o spacing da conversao:
+Edite [`config.yaml`](config.yaml) para ajustar os parâmetros do workflow:
 
 ```yaml
 spacing:
-  - 1.0
-  - 1.0
-  - 1.0
+  - 1.5
+  - 1.5
+  - 1.5
+center_mhd: true
+# origin_mhd: [-192.0, -192.0, -192.0]  # alternativa mutuamente exclusiva com center_mhd: true
+# gate_inicio: 0                        # ângulo inicial da simulação GATE (padrão: 0)
 ```
 
-## Execucao
+## Execução
 
-No diretorio `segmentation/tomografias_npy/`:
+No diretório `tomografias_npy/`:
 
 ```bash
+# Dry-run: mostra o plano de execução sem rodar os comandos
 snakemake -n -p
-```
 
-Com execucao real (exemplo com 1 core):
-
-```bash
+# Execução com 1 núcleo
 snakemake --cores 1 -p
-#execucao com 6 cores
+
+# Execução paralela (exemplo com 6 núcleos)
 snakemake --cores 6 -p
 ```
 
-## Observacoes
+### Gerar novamente o gráfico do DAG
 
-- Se existir `imagens_ct/<sample>.nii.gz`, o Snakemake usa esse arquivo diretamente.
-- Se nao existir, mas houver `<sample>.npy`, o arquivo sera convertido antes da segmentacao.
-- A etapa de segmentacao usa `segmentation.py` com contrato 1:1 (uma entrada para uma saida).
+```bash
+snakemake --dag | dot -Tsvg > dag.svg
+```
+
+## Observações
+
+- Se já existir `imagens_ct/<sample>.nii.gz`, o Snakemake reutiliza o arquivo diretamente na segmentação.
+- Se não existir, mas houver `<sample>.npy`, a conversão `convert_npy_to_nii` é executada automaticamente antes da segmentação.
+- A regra `calculateDoses` atualmente aponta para a amostra `0801_clean_fdk_256` (criando links simbólicos temporários para `calculateDoses.py`).
+
+## Solução de problemas na instalação
+
+Caso ocorra o erro abaixo ao executar o Snakemake:
+
+```text
+AttributeError: module 'pulp' has no attribute 'list_solvers'. Did you mean: 'listSolvers'?
+```
+
+Instale uma versão compatível do `pulp` ou atualize o Snakemake:
+
+```bash
+pip install "pulp<2.8.0"
+# ou
+pip install --upgrade snakemake
+```
