@@ -7,7 +7,7 @@ O arquivo [`Snakefile`](Snakefile) automatiza o fluxo completo de preparação, 
 1. `convert_npy_to_nii` — converte `<sample>.npy` em `imagens_ct/<sample>.nii.gz` (`npy2nii.py`, com `--lps`).
 2. `convert_npy_to_mhd` — converte `<sample>.npy` em `data/<sample>.mhd` + `.raw` (`npy2mhd.py`).
 3. `segment_with_totalsegmentator` — segmenta `imagens_ct/<sample>.nii.gz` em `resultados/<sample>.nii` (`segmentation.py`).
-4. `simulateGate` — executa a simulação CBCT em OpenGATE (`minDetec_DT.py`) gerando `output/Dose-<sample>.mhd`, `output/Edep-<sample>.mhd` e `output/stat-<sample>.txt`.
+4. `simulateGate` — executa a varredura angular CBCT em OpenGATE (`minDetec_DT.py`) via wildcard `{inicio}` (por padrão 90 jobs paralelos de `0` a `356` em passos de `4`, cada um processando `n = 4` projeções), gerando `output/Dose-{inicio}.mhd`, `output/Edep-{inicio}.mhd` e `output/stat-{inicio}.txt`.
 5. `sumResults` — consolida os arquivos de dose e energia depositada em `output/Dose-total.mhd` e `output/Edep-total.mhd` (`sumResults.py`).
 6. `calculateDoses` — calcula estatísticas por órgão, máscaras binárias e curvas de DVH em `resultados_dvh/` (`calculateDoses.py`).
 
@@ -37,7 +37,8 @@ spacing:
   - 1.5
 center_mhd: true
 # origin_mhd: [-192.0, -192.0, -192.0]  # alternativa mutuamente exclusiva com center_mhd: true
-# gate_inicio: 0                        # ângulo inicial da simulação GATE (padrão: 0)
+# gate_angulo_final: 360                # ângulo final da varredura CBCT (padrão: 360)
+# gate_passo: 4                         # passo angular por job (padrão: 4 -> 90 jobs)
 ```
 
 ## Execução

@@ -13,7 +13,7 @@ O fluxo integra, sob orquestração do **Snakemake**, a conversão de volumes to
 | 1. Conversão NIfTI | `convert_npy_to_nii` | `tomografias_npy/npy2nii.py` | `<sample>.npy` → `imagens_ct/<sample>.nii.gz` |
 | 2. Conversão MetaImage | `convert_npy_to_mhd` | `tomografias_npy/npy2mhd.py` | `<sample>.npy` → `data/<sample>.mhd` (`.raw`) |
 | 3. Segmentação | `segment_with_totalsegmentator` | `tomografias_npy/segmentation.py` | `imagens_ct/<sample>.nii.gz` → `resultados/<sample>.nii` |
-| 4. Simulação Monte Carlo | `simulateGate` | `tomografias_npy/minDetec_DT.py` | `data/<sample>.mhd` → `output/{Dose,Edep}-<sample>.mhd`, `output/stat-<sample>.txt` |
+| 4. Simulação Monte Carlo | `simulateGate` | `tomografias_npy/minDetec_DT.py` | `data/<sample>.mhd` → `output/{Dose,Edep}-{inicio}.mhd`, `output/stat-{inicio}.txt` (varredura 360°) |
 | 5. Consolidação | `sumResults` | `tomografias_npy/sumResults.py` | `output/{Dose,Edep}-*.mhd` → `output/{Dose,Edep}-total.mhd` |
 | 6. Dosimetria e DVH | `calculateDoses` | `tomografias_npy/calculateDoses.py` | Segmentação + `Dose-total.mhd` → `resultados_dvh/` (CSV, PNG e máscaras `.nii`) |
 
