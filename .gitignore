@@ -1,32 +1,37 @@
+# Ambientes virtuais Python
 venv/
 .venv/
-./venv312
-venv312/
+venv*/
+
+# Cache e artefatos Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+
+# Sistema operacional, IDEs e ferramentas locais
+.DS_Store
+.idea/
+.vscode/
+.claude/
+
+# Logs e bancos locais
 *.log
 *.sqlite3
 *.db
-.DS_Store
-.idea/   
-./data_MASH_tumor/
+
+# Snakemake
+.snakemake/
+
+# Simulador externo (mantido fora deste repositório)
 gate-first-simulator/
-!gate-first-simulator/smulacao_claude.py
 
-segmentation/tomografias_npy/imagens_ct/
-segmentation/tomografias_npy/resultados/
-segmentation/0801_clean_fdk_256*
-segmentation/0801_clean_fdk_256.nii
-segmentation/0802_clean_fdk_256.npy
-*.snakemake/
-snakemake/metadata/
-tomografias_npy/output
-tomografias_npy/resultados
-tomografias_npy/data
-tomografias_npy/0801_clean_fdk_256.nii
-tomografias_npy/Dose-total.raw
+# Saídas geradas e links temporários do pipeline
+tomografias_npy/data/
+tomografias_npy/output/
+tomografias_npy/resultados/
+tomografias_npy/resultados_dvh/
+tomografias_npy/*.nii
 tomografias_npy/Dose-total.mhd
-
-tomografias_npy/resultados_dvh
+tomografias_npy/Dose-total.raw
+tomografias_npy/Edep-total.mhd
+tomografias_npy/Edep-total.raw
